@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sincronización del Ministerio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================
+           ESTÉTICA BIZARRA/ADMINISTRATIVA
+           ========================================= */
+        :root {
+            --bg-base: #0b0d11; 
+            --panel-bg: rgba(18, 22, 28, 0.95);
+            --text-main: #dfdfdb;
+            --text-dim: #8b929e;
+            --accent: #f59e0b; /* Naranja burocrático */
+            --accent-alt: #10b981; /* Verde utópico */
+            --glitch: #ec4899; /* Rosa neón */
+            
+            --font-story: 'Inter', sans-serif;
+            --font-ui: 'Space Mono', monospace;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font-story);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            line-height: 1.6;
+            overflow-x: hidden;
+            transition: all 2s ease;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 720px;
+            padding: 2.5rem;
+            box-sizing: border-box;
+            z-index: 2;
+        }
+
+        h1 {
+            font-family: var(--font-ui);
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            font-size: 2.1rem;
+            font-weight: 500;
+            letter-spacing: -1px;
+            border-bottom: 2px solid var(--accent);
+            display: inline-block;
+            padding-bottom: 0.2rem;
+        }
+
+        .subtitle {
+            color: var(--text-dim);
+            margin-bottom: 3.5rem;
+            font-size: 1rem;
+        }
+
+        #game-screen {
+            display: none;
+            background: var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-left: 4px solid var(--accent);
+            padding: 2.5rem;
+            border-radius: 4px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            animation: slideUp 1s ease forwards;
+            transition: all 2s ease;
+        }
+
+        #acto-header {
+            font-family: var(--font-ui);
+            font-size: 0.8rem;
+            color: var(--accent);
+            letter-spacing: 2px;
+            margin-bottom: 2rem;
+            opacity: 0.8;
+            /* estilo etiqueta ministerial */
+            background: rgba(245, 158, 11, 0.1);
+            padding: 0.3rem 0.8rem;
+            display: inline-block;
+            border-radius: 20px;
+        }
+
+        #story-text {
+            font-size: 1.12rem;
+            margin-bottom: 3rem;
+            min-height: 120px;
+            color: #d1d5db;
+            text-wrap: pretty;
+        }
+
+        .dialogo { color: #fff; font-style: italic; border-left: 2px solid rgba(255,255,255,0.2); padding-left: 10px; margin: 10px 0; }
+        .dialogo strong { color: var(--accent-alt); font-weight: 600; font-family: var(--font-ui); font-style: normal; }
+
+        .narrative-input-container { margin: 2rem 0; animation: fadeIn 1.2s ease forwards; }
+
+        .narrative-input {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: none;
+            border-bottom: 2px solid var(--text-dim);
+            color: var(--accent);
+            font-family: var(--font-ui);
+            font-size: 1.1rem;
+            padding: 0.8rem;
+            outline: none;
+            box-sizing: border-box;
+            transition: all 0.3s;
+        }
+        .narrative-input:focus { border-color: var(--accent); background: rgba(0,0,0,0.4); }
+        .narrative-input::placeholder { color: rgba(255, 255, 255, 0.1); }
+
+        .choices-container { display: flex; flex-direction: column; gap: 1rem; transition: opacity 0.5s ease; }
+
+        button.action-btn {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            font-family: var(--font-story);
+            padding: 1rem 1.5rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        button.action-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateX(3px);
+        }
+
+        .fade-in { animation: fadeInText 1s ease forwards; opacity: 0; }
+        .delay-1 { animation-delay: 0.4s; }
+        .delay-2 { animation-delay: 0.8s; }
+
+        .intrusive { color: var(--glitch); font-family: var(--font-ui); }
+        .utopic { color: var(--accent-alt); font-weight: 600; }
+
+        @keyframes fadeInText { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <div id="start-screen">
+            <h1>SINDÉRESIS CENTRAL</h1>
+            <p class="subtitle">Formulario de Ingreso G-400 para Anomalías Cotidianas.</p>
+            <br>
+            <button class="action-btn" onclick="iniciarJuego()" style="text-align:center;">
+                [ SELLAR E INGRESAR ]
+            </button>
+        </div>
+
+        <div id="game-screen">
+            <div id="acto-header">...</div>
+            <div id="story-text"></div>
+            <div id="input-box"></div>
+            <div class="choices-container" id="choices-box"></div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         MOTOR Y NARRATIVA COMPLEJA
+         ========================================= -->
+    <script>
+        // 1. ESTADO Y ANTI-REPETICIÓN
+        let estado = {
+            acto: "PLANTA BAJA",
+            empatia: 0, percepcion: 0, desconexion: 0, curiosidad: 0,
+            
+            // CONTADORES ZONALES (Fundamentales para que nada se repita)
+            visitas: {
+                hub: 0,
+                botanica: 0,
+                sintetizador: 0,
+                comedor: 0
+            },
+            
+            // CONSECUENCIAS Y MEMORIA
+            inventario: {
+                fruto_utopico: false,
+                frecuencia_roja: false
+            },
+            relaciones: {
+                mica_ayuda: 0, // Positivo o negativo
+                leo_estado: "vivo" // "enojado", "ausente"
+            }
+        };
+
+        // RECUPERAR HUELLAS DEL AULA (Para persistencia multi-jugador en la misma PC)
+        function recuperarHuella() {
+            try {
+                let h = JSON.parse(localStorage.getItem('ministerio_huellas') || '[]');
+                return h.length > 0 ? h[Math.floor(Math.random() * h.length)] : "Todo formulario debe llenarse con tinta azul irreal.";
+            } catch(e) { return "El mate está lavado."; }
+        }
+        estado.huella_anterior = recuperarHuella();
+
+        function guardarRespuesta(texto) {
+            if (!texto) return;
+            try {
+                let h = JSON.parse(localStorage.getItem('ministerio_huellas') || '[]');
+                h.push(texto);
+                localStorage.setItem('ministerio_huellas', JSON.stringify(h));
+            } catch(e) {}
+        }
+
+        // EVALUADOR DEL MOTOR
+        function evaluar(condicion) {
+            try { return new Function('estado', `return ${condicion};`)(estado); } catch(e) { return false; }
+        }
+
+        function d(texto) { // Deformador rápido
+            if (!texto) return "vacío";
+            const g = ['#', 'x', '.', '/', '-', 'Ø'];
+            return texto.split('').map(c => Math.random() > 0.8 ? g[Math.floor(Math.random() * g.length)] : c).join('');
+        }
+
+        // ==========================================
+        // LA HISTORIA (REALISMO MÁGICO BIZARRO + DISTOPÍA)
+        // ==========================================
+        const historia = {
+            
+            "inicio": {
+                acto: "PUESTO DE CONTROL",
+                textos: [
+                    "Llegás al Ministerio Central de Paradojas y Anomalías. Húmedo, alfombras grises, paredes que ocasionalmente laten despacito.",
+                    "El recepcionista tiene tres ojos. Está cebando un mate amarguísimo que huele a facturas pagas y a lluvia. No te mira a ninguna de sus tres caras, solo te empuja una urna de cristal acrílico por el mostrador.",
+                    "<div class='dialogo'><strong>RECEPCIÓN:</strong> Antes de pasar al atrio a laburar, depositá acá un concepto, recuerdo o creencia que ya no te sirva en tu línea temporal. El Ministerio se alimenta de eso.</div>"
+                ],
+                input: { id: "concepto_descartado", placeholder: "Ej: la esperanza, mi celular, el silencio..." },
+                opciones: [
+                    { texto: "Anotarlo de mala gana en el papel, meterlo en la urna y pasar molinete.", destino: "hub" },
+                    { texto: "Escribir cualquier pavada para mentirle a la burocracia, tirar el papel y pasar rápido.", destino: "hub", efectos: { desconexion: 1 } }
+                ]
+            },
+
+            // ==========================================
+            // EL HUB (NEXO QUE CAMBIA EN CADA VISITA)
+            // ==========================================
+            "hub": {
+                acto: "ATRIO CENTRAL",
+                textos: [
+                    { condicion: "estado.visitas.hub === 0", texto: "El Atrio es un hexágono absurdo. Cientos de oficinistas corren con carpetas que gotean tiempo líquido." },
+                    { condicion: "estado.visitas.hub === 1", texto: "Las luces del Atrio parpadean. El techo de vidrio parece mostrar tu calle en vez del cielo normal. La gente acá adentro camina más lento, como si la gravedad se hubiese vuelto chicle." },
+                    { condicion: "estado.visitas.hub === 2", texto: "Saltó la térmica del edificio. Las sirenas aúllan: <span class='intrusive'>SINCRONIZACIÓN INMINENTE</span>. Ya no podés pasear." }
+                ],
+                opciones: [
+                    // OP ERAS - 1ra O 2da VUELTA
+                    { texto: "Meterte en Invernaderos de Botánica Abstracta.", destino: "botanica", condicion: "estado.visitas.hub < 2 && estado.visitas.botanica < 2" },
+                    { texto: "Bajar a la Sala de Sintetizadores de Futuros.", destino: "sintetizador", condicion: "estado.visitas.hub < 2 && estado.visitas.sintetizador < 2" },
+                    { texto: "Visitar el Comedor del Vacío, que dice 'Abierto' en neón roto.", destino: "comedor", condicion: "estado.visitas.hub < 2 && estado.visitas.comedor === 0" },
+                    // OPCION FORZADA SI VISITAS MUCHO O SI PREFERÍS ABANDONAR
+                    { texto: "Te pudriste de este lugar. Subir la escalera para exigir la Asamblea de Cierre y que te dejen volver a tu casa.", destino: "asamblea", condicion: "true" }
+                ],
+                accion: () => { estado.visitas.hub++; }
+            },
+
+            // ==========================================
+            // ESCENA: BOTÁNICA (Micaela)
+            // ==========================================
+            "botanica": {
+                acto: "INVERNADERO 404",
+                textos: [
+                    {
+                        condicion: "estado.visitas.botanica === 0",
+                        texto: "Las paredes son de vidrio y están empañadas. Adentro prolifera una jungla de plantas carnívoras con flores que parecen relojes blandos. <br><br>Ahí la ves a Mica, una compañera de otro sector. Tiene una tijera de podar enorme y está forcejeando con una enredadera que brilla en verde. <br><div class='dialogo'><strong>MICA:</strong> ¡Ayúdame a enrollar esta porquería utópica que está creciendo usando la fertilización de tus desperdicios!</div>"
+                    },
+                    {
+                        condicion: "estado.visitas.botanica === 1", // Anti-repetición y bizarra
+                        texto: "Volviste al invernadero. Es un caos total. Mica se rindió y está sentada en el suelo tomando un mate frío. <br>La planta, gigante y abotargada, exhala un polvo espeso. Se acerca a tu cara y en vez de morderte, murmura claramente con voz humana: <br>«{estado.concepto_descartado}... {estado.concepto_descartado}...»"
+                    }
+                ],
+                pausa: 2000,
+                opciones: [ // Ramas V0
+                    {
+                        condicion: "estado.visitas.botanica === 0",
+                        texto: "Agarrar las ramas verdes y ayudar a Mica a podar la Utopía, aunque la resina te queme.",
+                        destino: "hub",
+                        efectos: { empatia: 2 },
+                        accion: () => { estado.relaciones.mica_ayuda = 1; estado.visitas.botanica++; }
+                    },
+                    {
+                        condicion: "estado.visitas.botanica === 0",
+                        texto: "Ignorar su drama logístico y cortarle vos un Fruto Radiante a la planta para guardártelo en el bolsillo en secreto.",
+                        destino: "hub",
+                        efectos: { curiosidad: 2, desconexion: 1 },
+                        accion: () => { estado.inventario.fruto_utopico = true; estado.relaciones.mica_ayuda = -1; estado.visitas.botanica++;}
+                    },
+                    {
+                        condicion: "estado.visitas.botanica === 0",
+                        texto: "Dar media vuelta. Sos oficinista, no jardinero multidimensional.",
+                        destino: "hub",
+                        efectos: { desconexion: 2 },
+                        accion: () => { estado.relaciones.mica_ayuda = -10; estado.visitas.botanica++; }
+                    },
+                    // Ramas V1
+                    {
+                        condicion: "estado.visitas.botanica === 1",
+                        texto: "Acariciar la planta que repite lo que tiraste en la urna inicial, cerrando un ciclo nostálgico.",
+                        destino: "hub",
+                        efectos: { presencia: 2 },
+                        accion: () => { estado.visitas.botanica++; }
+                    },
+                    {
+                        condicion: "estado.visitas.botanica === 1",
+                        texto: "Patear la planta por el asco que te da ver tu propia mente materializada y salir corriendo.",
+                        destino: "hub",
+                        efectos: { desconexion: 1 },
+                        accion: () => { estado.visitas.botanica++; }
+                    }
+                ]
+            },
+
+            // ==========================================
+            // ESCENA: SINTETIZADOR (Leo)
+            // ==========================================
+            "sintetizador": {
+                acto: "SUB-ARCHIVO DE FUTUROS",
+                textos: [
+                    {
+                        condicion: "estado.visitas.sintetizador === 0",
+                        texto: "Bajás a un sótano iluminado por válvulas analógicas rojas gigantes. Decenas de cables cuelgan del techo enchufados a paneles con palancas oxidadas. Es una sala de control de un ferrocarril temporal loco.<br><br>Leo está ahí, cagado a patadas por la estática, girando diales a lo pavote.<br><div class='dialogo'><strong>LEO:</strong> Se me cruzaron las frecuencias. ¡La línea distópica del sector oeste se está filtrando acá! Si no bajamos el ecualizador rojo revienta este nivel.</div>"
+                    },
+                    {
+                        condicion: "estado.visitas.sintetizador === 1",
+                        texto: "Ya estuviste acá. Ahora el panel colapsó. La sala vibra porque la consola creó un vórtice chiquito negro en el baldosín central que se traga lápices y papeles. Leo está apoyado contra la pared, fumando un cigarrillo que no se consume. <br>«Ya fue, loco», te dice. «Que chupe la oficina entera la anomalía esta»."
+                    }
+                ],
+                pausa: 2000,
+                opciones: [
+                    // v0
+                    {
+                        condicion: "estado.visitas.sintetizador === 0",
+                        texto: "Agarrar el cable rojo pelado y hacer masa con tu cuerpo para estabilizar el dial, perdiendo sensibilidad en la mano.",
+                        destino: "hub",
+                        efectos: { empatia: 2, presencia: 1 },
+                        accion: () => { estado.relaciones.leo_estado = "agradecido"; estado.visitas.sintetizador++; }
+                    },
+                    {
+                        condicion: "estado.visitas.sintetizador === 0",
+                        texto: "Girar un dial random solo para ver cómo la aguja revienta el medidor por morbo irónico.",
+                        destino: "hub",
+                        efectos: { curiosidad: 2, desconexion: 1 },
+                        accion: () => { estado.inventario.frecuencia_roja = true; estado.relaciones.leo_estado = "enojado"; estado.visitas.sintetizador++; }
+                    },
+                    {
+                        condicion: "estado.visitas.sintetizador === 0",
+                        texto: "Decirle 'eso te pasa por tocar sin saber' y volverte rápido antes que explote.",
+                        destino: "hub",
+                        efectos: { desconexion: 2 },
+                        accion: () => { estado.relaciones.leo_estado = "enojado"; estado.visitas.sintetizador++; }
+                    },
+                    // v1
+                    {
+                        condicion: "estado.visitas.sintetizador === 1",
+                        texto: "Sentarte en silencio a ver con él cómo el agujero negro de piso chupa la mugre. Es hipnótico.",
+                        destino: "hub",
+                        efectos: { presencia: 1, empatia: 1 },
+                        accion: () => { estado.visitas.sintetizador++; }
+                    },
+                    {
+                        condicion: "estado.visitas.sintetizador === 1",
+                        texto: "Correr despavorido lejos de esa falla del sistema absurda.",
+                        destino: "hub",
+                        efectos: { desconexion: 1 },
+                        accion: () => { estado.visitas.sintetizador++; }
+                    }
+                ]
+            },
+
+            // ==========================================
+            // ESCENA: EL COMEDOR DEL VACÍO (Mágico y Reflexivo)
+            // ==========================================
+            "comedor": {
+                acto: "COMEDOR ESTATAL 8",
+                textos: [
+                    "Empujás la puerta de metal doble con vidrio alambrado. Adentro es igual al comedor de un hospital, pero en las bandejas de aluminio de la gente no hay guiso, hay niebla de colores.",
+                    "En la pared de azulejos rotos alguien dejó tallado: <br><i>«{estado.huella_anterior}»</i>.",
+                    "La máquina expendedora está titilando pidiéndote tu colaboración para que alguien más coma del vacío mañana."
+                ],
+                input: { id: "frase_jugador", placeholder: "Inserta tu queja, consejo o delirio..." },
+                pausa: 2500,
+                opciones: [
+                    {
+                        texto: "Escribís en la memoria de la máquina, agarrás un vaso de agua pesada sin gusto y volvés al atrio.",
+                        destino: "hub",
+                        efectos: { empatia: 1, percepcion: 1 },
+                        accion: () => { guardarRespuesta(estado.frase_jugador); estado.visitas.comedor++; }
+                    },
+                    {
+                        texto: "No dejar nada. Pateás la máquina por la frustración de este encierro burocrático ridículo y salís a las puteadas.",
+                        destino: "hub",
+                        efectos: { desconexion: 2 },
+                        accion: () => { estado.visitas.comedor++; } // Se niega a guardar huella, no ayuda al proximo jugador.
+                    }
+                ]
+            },
+
+            // ==========================================
+            // ASAMBLEA FINAL (EL JUICIO SINCRÓNICO)
+            // ==========================================
+            "asamblea": {
+                acto: "SALA DE ASAMBLEA MAGNA",
+                textos: [
+                    "El auditorio gigantesco del piso de arriba es una olla a presión. Hay inspectores con sacos grises y alumnos discutiendo por qué se cae el edificio a pedazos de a ratos.",
+                    "La gravedad titila. Un pibe en primera fila está flotando cabeza abajo quejándose de que no comió en todo el turno. El presidente de la Asamblea golpea un vaso con agua para pedir silencio.",
+                    "<div class='dialogo'><strong>PRESIDENCIA:</strong> Se nos fuga la estabilidad porque no entienden su lugar. ¡Sellen todo!</div>",
+                    
+                    // Consecuencias de Mica
+                    { condicion: "estado.relaciones.mica_ayuda === 1", texto: "<br>Mica se levanta ofendidísima. <span class='dialogo'><strong>MICA:</strong> ¡Eso es mentira! Allá atrás alguien se ensució las manos conmigo recién salvando las mutaciones de ustedes en botánica.</span> Señala hacia vos dándote crédito." },
+                    { condicion: "estado.relaciones.mica_ayuda === -10 || estado.relaciones.mica_ayuda === -1", texto: "<br>Mica cruza los brazos, furiosa mirando el suelo. Ni te mira tras tu actitud en botánica." },
+
+                    // Consecuencias de Leo
+                    { condicion: "estado.relaciones.leo_estado === 'enojado'", texto: "<br>Leo agarra un micrófono y grita: <span class='dialogo'><strong>LEO:</strong> Sellen nada. Es culpa de giles parásitos como este que me cagó y me dejó tirado en la sala roja. Mátenlo.</span> Todos te clavan la mirada." }
+                ],
+                pausa: 3500,
+                opciones: [
+                    {
+                        texto: "[Sacar y aplastar frente a todos el Fruto Utopico que robaste del Invernadero, disolviendo el pánico en su jugo calmante]",
+                        destino: "final_utopico",
+                        condicion: "estado.inventario.fruto_utopico"
+                    },
+                    {
+                        texto: "[Levantarte e intervenir con el discurso de lo que viste en las salas compartiendo la culpa y el arreglo]",
+                        destino: "final_colectivo",
+                        condicion: "estado.empatia > 2 && estado.relaciones.leo_estado !== 'enojado'" // Labia y sin enemigos
+                    },
+                    {
+                        texto: "[Irte al rincón. Ignorar el griterío asilándote en vos mismo. Este circo no te importa. No importás]",
+                        destino: "final_desconexion",
+                        condicion: "estado.desconexion >= 2"
+                    },
+                    {
+                        texto: "[Siendo acribillado por la mirada de todos, usar la Frecuencia Roja y volar la asamblea con saturación sonora para escapar en el caos]",
+                        destino: "final_distopico_escape",
+                        condicion: "estado.inventario.frecuencia_roja && estado.relaciones.leo_estado === 'enojado'"
+                    },
+                    {
+                        texto: "[No hacer nada, dejar que sellen las puertas mientras los delegados discuten sobre fotocopias. Quedar resignado]",
+                        destino: "final_bucle_burocratico",
+                        condicion: "true" // Opción base de derrota
+                    }
+                ]
+            },
+
+            // FINALES
+            "final_utopico": {
+                textos: [
+                    "Pisoteás la fruta que te llevaste del invernadero de Mica. El jugo fluorescente evapora un olor dulce, a césped cortado y a cosas simples.",
+                    "La sala magna se silencia, la gravedad vuelve a su lugar, el muchacho que flotaba aterriza sobre sus pies de golpe. Los gritos frenan. Inyectaste un bypass de utopía robada a un sistema podrido."
+                ],
+                opciones: [{texto: "Volver a la normalidad. Fin.", destino: "inicio", accion: ()=>location.reload()}]
+            },
+
+            "final_colectivo": {
+                textos: [
+                    "Tu discurso funciona. Entienden que la burocracia está deshumanizando las tareas anómalas. Les decís el remate que alguien dejó en el comedor alguna vez: <i>«{estado.huella_anterior}»</i>.",
+                    "Se niegan a aceptar el sellado. Mica y Leo (que está calmo) abren las compuertas a la fuerza junto con un grupo. La luz natural entra rompiendo las fallas de Matrix de colegio. Triunfo colectivo."
+                ],
+                opciones: [{texto: "Dar el paso afuera. Fin.", destino: "inicio", accion: ()=>location.reload()}]
+            },
+
+            "final_desconexion": {
+                textos: [
+                    "Te alejás de la horda. Las paredes se van haciendo líquidas. En tu cabeza solo repite la máquina inicial, buscando su ofrenda... «{deformado:concepto_descartado}».",
+                    "Las compuertas se sellan pero vos ya ni cuenta te das, disuelto en tu propio modo avión crónico dentro del edificio. Un olvido administrado."
+                ],
+                opciones: [{texto: "Fundirse en negro. Reiniciar.", destino: "inicio", accion: ()=>location.reload()}]
+            },
+
+            "final_distopico_escape": {
+                textos: [
+                    "Atornillás la matriz roja que le afanaste a Leo en el sistema de cables del micrófono. El acople destruye los tímpanos de todos, estallan plafones en chispas.",
+                    "Mientras todos corren, vos salís por la puerta de emergencia lateral a los empujones, dejando a la Junta, a Leo enojado y al Ministerio arder en ruido blanco por tu instinto puramente individualista."
+                ],
+                opciones: [{texto: "Sospechosa victoria egoísta. Fin.", destino: "inicio", accion: ()=>location.reload()}]
+            },
+
+            "final_bucle_burocratico": {
+                textos: [
+                    "Te quedás quieto. El delegado decreta aislamiento nivel 4 y sigue discutiendo tonterías.",
+                    "Las rejas caen. Serán atrapados en un trámite eterno, reparando paradoxas por el sueldo mínimo colegial. Ninguna heroicidad, sólo rendición administrativa ante lo maravilloso y lo raro."
+                ],
+                opciones: [{texto: "Asumir tu puesto. Fin del turno.", destino: "inicio", accion: ()=>location.reload()}]
+            }
+        };
+
+        // RENDERIZADO
+        function inyectar(texto) {
+            let str = texto.replace(/{estado\.([\w_]+)}/g, (m, c) => estado[c] || '');
+            str = str.replace(/{deformado\.([\w_]+)}|{deformado:([\w_]+)}/g, (m, p1, p2) => d(estado[p1||p2]));
+            return str;
+        }
+
+        function refrescarColores() {
+            if (estado.desconexion >= 2) {
+                document.getElementById('game-screen').style.filter = "saturate(0.5) hue-rotate(10deg)";
+            } else if (estado.empatia >= 2) {
+                document.getElementById('game-screen').style.filter = "none";
+                document.getElementById('game-screen').style.borderColor = "var(--accent-alt)";
+                document.getElementById('game-screen').style.boxShadow = "0 10px 40px rgba(16, 185, 129, 0.15)";
+            }
+        }
+
+        function iniciarJuego() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+            cargarNodo("inicio");
+        }
+
+        function cargarNodo(nodoId) {
+            const n = historia[nodoId];
+            if (!n) return;
+
+            if (n.acto) document.getElementById('acto-header').innerText = n.acto;
+
+            // TEXTOS CON CONDICIONALES
+            let htmlText = "";
+            let txtIdx = 0;
+            n.textos.forEach((txt) => {
+                let usarTexto = "";
+                if (typeof txt === 'object') {
+                    if (txt.condicion && evaluar(txt.condicion)) usarTexto = txt.texto;
+                    else return;
+                } else {
+                    usarTexto = txt;
+                }
+                
+                if(usarTexto) {
+                    let finalT = inyectar(usarTexto);
+                    let del = txtIdx === 0 ? "" : (txtIdx===1 ? "delay-1" : "delay-2");
+                    htmlText += `<div class="fade-in ${del}" style="margin-bottom:1.1rem;">${finalT}</div>`;
+                    txtIdx++;
+                }
+            });
+            document.getElementById('story-text').innerHTML = htmlText;
+
+            // INPUT
+            const iBx = document.getElementById('input-box');
+            iBx.innerHTML = '';
+            if (n.input) {
+                iBx.innerHTML = `<div class="narrative-input-container delay-2 fade-in"><input type="text" id="nodo__in" class="narrative-input" placeholder="${n.input.placeholder}" autocomplete="off"></div>`;
+                setTimeout(()=> document.getElementById('nodo__in')?.focus(), 1500);
+            }
+
+            // BOTONES
+            const cBx = document.getElementById('choices-box');
+            cBx.innerHTML = "";
+            cBx.style.opacity = "0"; 
+            cBox.style.pointerEvents = "none";
+
+            n.opciones.forEach((opc) => {
+                if (opc.condicion && !evaluar(opc.condicion)) return;
+                let b = document.createElement("button");
+                b.className = "action-btn";
+                b.innerText = opc.texto;
+                
+                b.onclick = () => {
+                    if (n.input) {
+                        let iVal = document.getElementById('nodo__in').value;
+                        if(iVal) estado[n.input.id] = iVal;
+                    }
+                    if (opc.efectos) for (let k in opc.efectos) estado[k] += opc.efectos[k];
+                    if (opc.accion) opc.accion();
+                    
+                    refrescarColores();
+                    if (opc.destino) cargarNodo(opc.destino);
+                };
+                cBx.appendChild(b);
+            });
+
+            // PAUSAS PSICO
+            let dPausa = n.pausa || 600; 
+            setTimeout(() => {
+                cBx.style.transition = "opacity 0.8s ease";
+                cBox.style.opacity = "1";
+                cBx.style.pointerEvents = "auto";
+            }, dPausa);
+
+            refrescarColores();
+        }
+    </script>
+</body>
+</html>
